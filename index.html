@@ -108,6 +108,10 @@
   .gallery figure:hover img{transform:scale(1.04)}
   @media(max-width:1100px){.gallery{column-count:3}}
   @media(max-width:760px){.gallery{column-count:2;column-gap:10px}.gallery figure{margin-bottom:10px}}
+  /* VIDEOS */
+  #videos{background:var(--bg2)}
+  .videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .videos video{width:100%;height:auto;max-height:78vh;background:#000;border:1px solid var(--line);display:block}
   /* LIGHTBOX */
   .lb{position:fixed;inset:0;z-index:100;background:rgba(10,9,7,.94);display:none;align-items:center;justify-content:center}
   .lb.open{display:flex}
@@ -181,6 +185,7 @@
       <a href="#owner">Founder</a>
       <a href="#studio">Colour Studio</a>
       <a href="#work">Work</a>
+      <a href="#videos">Videos</a>
       <a href="#reviews">Reviews</a>
       <a href="#contact" class="cta">Enquiry</a>
     </nav>
@@ -297,6 +302,17 @@
     </div>
     <div class="gallery" id="gallery"></div>
     <div style="text-align:center;margin-top:36px"><button class="btn btn-ghost" id="moreBtn">Load more work</button></div>
+  </div>
+</section>
+
+<!-- VIDEOS -->
+<section id="videos">
+  <div class="wrap">
+    <div class="sec-head"><div><p class="eyebrow">Walkthroughs</p><h2>See our work in motion</h2></div></div>
+    <div class="videos">
+      <video controls preload="none" playsinline poster="images/work/work-52.jpg"><source src="video/walk-1.mp4" type="video/mp4">Your browser can't play this video.</video>
+      <video controls preload="none" playsinline poster="images/work/work-20.jpg"><source src="video/walk-2.mp4" type="video/mp4">Your browser can't play this video.</video>
+    </div>
   </div>
 </section>
 
