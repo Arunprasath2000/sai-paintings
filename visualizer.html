@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Home Visualizer — SAI Painting Erode</title>
+<meta name="description" content="Explore a 3D home — bedroom, hall, kitchen and lobby — and paint the walls, ceiling, doors and floor in real time with SAI Painting Erode's colour visualizer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --bg:#15130F; --bg2:#1b1812; --bg3:#201d16;
+    --ivory:#F3EEE4; --muted:#b4ab98; --soft:#cfc8ba;
+    --brass:#F2B01E; --brass-d:#cf9212; --line:#2c281f;
+    --serif:'Fraunces',Georgia,serif; --sans:'Inter',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ivory);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;letter-spacing:-.01em}
+  button{font-family:inherit;cursor:pointer}
+
+  header.nav{display:flex;justify-content:space-between;align-items:center;padding:16px clamp(18px,4vw,48px);border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(21,19,15,.92);backdrop-filter:blur(8px);z-index:20}
+  header.nav .logo{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:20px}
+  header.nav .logo img{height:40px}
+  header.nav .back{font-size:12px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line);padding:9px 16px;color:var(--soft)}
+  header.nav .back:hover{border-color:var(--brass);color:var(--brass)}
+
+  .intro{padding:clamp(22px,4vw,40px) clamp(18px,4vw,48px) 6px}
+  .intro .eyebrow{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--brass);margin:0 0 10px}
+  .intro h1{font-size:clamp(26px,4vw,42px)}
+  .intro p{color:var(--muted);max-width:60ch;margin:10px 0 0}
+
+  .viz{display:flex;gap:18px;padding:18px clamp(18px,4vw,48px) 40px;align-items:stretch}
+  .stage{position:relative;flex:1 1 auto;min-width:0;background:#0e0d0a;border:1px solid var(--line);border-radius:4px;overflow:hidden;min-height:62vh}
+  .stage canvas{display:block;width:100%;height:100%;touch-action:none}
+  .stage .hint{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--soft);background:rgba(21,19,15,.7);padding:8px 12px;border-radius:4px;pointer-events:none;max-width:70%}
+  .stage .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--muted);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+  .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--brass);border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .panel{flex:0 0 362px;max-width:362px;display:flex;flex-direction:column;gap:16px;max-height:82vh;overflow-y:auto;padding-right:6px}
+  .panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+  .block{background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:16px}
+  .block h3{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-family:var(--sans);font-weight:600;margin:0 0 12px}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:8px}
+  .tab{flex:1 1 auto;padding:11px 10px;background:var(--bg3);border:1px solid var(--line);border-radius:4px;color:var(--soft);font-size:13px;letter-spacing:.04em;text-align:center}
+  .tab.active{background:var(--brass);border-color:var(--brass);color:#1a1710;font-weight:600}
+  .tab:hover:not(.active){border-color:var(--brass);color:var(--ivory)}
+
+  .surfaces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .chip{padding:9px 6px;background:var(--bg3);border:1px solid var(--line);border-radius:4px;color:var(--soft);font-size:12px;text-align:center}
+  .chip.active{border-color:var(--brass);color:var(--brass)}
+  .selname{font-family:var(--serif);font-size:20px;margin:0 0 12px}
+  .selname b{color:var(--brass)}
+
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .sw{aspect-ratio:1;border-radius:6px;border:2px solid rgba(255,255,255,.12);cursor:pointer;position:relative;transition:transform .15s}
+  .sw:hover{transform:scale(1.07)}
+  .sw.active{border-color:var(--ivory);box-shadow:0 0 0 2px var(--brass)}
+  .sw span{position:absolute;left:0;right:0;bottom:-16px;font-size:9px;color:var(--muted);text-align:center;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .swatches.labelled{row-gap:26px;margin-bottom:8px}
+
+  .themes{display:flex;flex-direction:column;gap:8px}
+  .theme{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--bg3);border:1px solid var(--line);border-radius:4px}
+  .theme:hover{border-color:var(--brass)}
+  .theme .dots{display:flex;gap:4px}
+  .theme .dots i{width:16px;height:16px;border-radius:50%;display:block;border:1px solid rgba(255,255,255,.15)}
+  .theme .tn{flex:1;font-size:13px}
+  .theme button{background:none;border:1px solid var(--brass);color:var(--brass);border-radius:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px}
+  .theme button:hover{background:var(--brass);color:#1a1710}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .btn{padding:12px 10px;border-radius:4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-align:center;border:1px solid var(--line);background:var(--bg3);color:var(--soft)}
+  .btn:hover{border-color:var(--brass);color:var(--ivory)}
+  .btn.full{grid-column:1 / -1}
+  .btn.brass{background:var(--brass);border-color:var(--brass);color:#1a1710;font-weight:600}
+  .btn.brass:hover{background:var(--brass-d);color:#1a1710}
+  .btn.on{background:var(--brass);border-color:var(--brass);color:#1a1710}
+  .saverow{display:flex;gap:8px;margin-top:10px}
+  .saverow input{flex:1;min-width:0;background:var(--bg3);border:1px solid var(--line);color:var(--ivory);border-radius:4px;padding:10px;font-size:13px}
+  .saverow input:focus{outline:none;border-color:var(--brass)}
+  .savedlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .saved{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);background:var(--bg3);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+  .saved span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .saved button{background:none;border:0;color:var(--muted);font-size:12px}
+  .saved button:hover{color:var(--brass)}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--brass);color:#1a1710;padding:12px 22px;border-radius:40px;font-size:13px;font-weight:600;opacity:0;transition:.3s;z-index:60;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  footer{border-top:1px solid var(--line);padding:26px clamp(18px,4vw,48px);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+  @media(max-width:920px){
+    .viz{flex-direction:column}
+    .panel{flex:1 1 auto;max-width:none;max-height:none;overflow:visible;order:2}
+    .stage{order:1;min-height:52vh}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a href="index.html" class="logo"><img src="images/logo.png" alt="SAI Painting Erode" onerror="this.replaceWith(document.createTextNode('SAI Painting'))"></a>
+  <a href="index.html" class="back">← Back to site</a>
+</header>
+
+<section class="intro">
+  <p class="eyebrow">3D Home Visualizer</p>
+  <h1>Paint your home before we do</h1>
+  <p>Pick a room, click any wall, ceiling, door or floor, then try colours in real time. Rotate and zoom to see the whole space, save your favourite looks, and send us the combination for a free estimate.</p>
+</section>
+
+<div class="viz">
+  <div class="stage" id="stage">
+    <div class="loading" id="loading"><div class="spin"></div>Loading 3D room…</div>
+    <div class="hint">Drag to rotate · scroll / pinch to zoom · click a surface to select it</div>
+  </div>
+
+  <aside class="panel">
+    <div class="block">
+      <h3>Choose a room</h3>
+      <div class="tabs" id="roomTabs">
+        <button class="tab" data-room="bedroom">Bedroom</button>
+        <button class="tab active" data-room="hall">Hall</button>
+        <button class="tab" data-room="kitchen">Kitchen</button>
+        <button class="tab" data-room="lobby">Lobby</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Surface</h3>
+      <p class="selname">Selected: <b id="selName">Back Wall</b></p>
+      <div class="surfaces" id="surfaceChips"></div>
+    </div>
+
+    <div class="block">
+      <h3>Colours</h3>
+      <div class="tabs" id="palTabs" style="margin-bottom:14px">
+        <button class="tab active" data-pal="suggested">For this room</button>
+        <button class="tab" data-pal="Light">Light</button>
+        <button class="tab" data-pal="Dark">Dark</button>
+      </div>
+      <div class="tabs" id="palTabs2" style="margin-bottom:16px">
+        <button class="tab" data-pal="Pastel">Pastel</button>
+        <button class="tab" data-pal="Premium">Premium</button>
+      </div>
+      <div class="swatches labelled" id="swatches"></div>
+    </div>
+
+    <div class="block">
+      <h3>Smart suggestions</h3>
+      <div class="themes" id="themes"></div>
+    </div>
+
+    <div class="block">
+      <h3>Your design</h3>
+      <div class="actions">
+        <button class="btn" id="beforeBtn">Before / After</button>
+        <button class="btn" id="resetBtn">Reset room</button>
+        <button class="btn" id="dlBtn">Download</button>
+        <button class="btn" id="shareBtn">Share</button>
+        <button class="btn brass full" id="estimateBtn">Get painting estimate</button>
+      </div>
+      <div class="saverow">
+        <input id="saveName" placeholder="Name this look…" maxlength="28">
+        <button class="btn" id="saveBtn" style="flex:0 0 auto">Save</button>
+      </div>
+      <div class="savedlist" id="savedList"></div>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  <span>© 2026 SAI Painting Erode · Quality painting, better tomorrow</span>
+  <a href="tel:+919952460645">+91 99524 60645</a>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const WA = '919952460645';
+
+/* ---------- colour data ---------- */
+const ROOM_SUGGEST = {
+  bedroom:[['Sage Mist','#CBD5C0'],['Dusty Blue','#AEC2D1'],['Warm Sand','#E7D8C3'],['Soft Lavender','#D6CDE6'],['Blush','#EAD5D1'],['Off White','#EFEAE0'],['Clay','#C9A98A'],['Slate Blue','#8698AE']],
+  hall:[['Warm Grey','#B8B0A6'],['Deep Teal','#2A6F6B'],['Terracotta','#C16B4E'],['Charcoal','#3A3F44'],['Off White','#EDE9E1'],['Golden Sand','#E4C48B'],['Olive','#8A9A5E'],['Ink Blue','#28405C']],
+  kitchen:[['Mint','#CFE8D8'],['Lemon','#EFE4A6'],['Sky','#CFE3F0'],['Pure White','#F7F6F2'],['Leaf Green','#8FB98A'],['Coral','#EBB59C'],['Aqua','#BFE0DA'],['Butter','#F0DF9E']],
+  lobby:[['Golden Sand','#E4C48B'],['Clay','#C98A5E'],['Cream','#F0E7D6'],['Olive','#9AA06A'],['Royal Blue','#3550A0'],['Charcoal','#3A3F44'],['Teal','#2A6F6B'],['Terracotta','#C16B4E']]
+};
+const COLLECTIONS = {
+  Light:[['Pure White','#F7F6F2'],['Ivory','#F0E9DC'],['Soft Sand','#E7DCC8'],['Mist Grey','#DDE0DE'],['Pale Sky','#D7E6EE'],['Blush','#EBD9D4'],['Mint Cream','#D9EBDD'],['Lemon Ice','#EFE8C4']],
+  Dark:[['Charcoal','#33373B'],['Ink Blue','#223A52'],['Forest','#2C4A3B'],['Wine','#5A2A33'],['Espresso','#3A2C24'],['Deep Teal','#1F5C58'],['Plum','#432A4A'],['Slate','#3E4650']],
+  Pastel:[['Sage','#C7D6BE'],['Lavender','#D6CDE6'],['Peach','#F3D9C4'],['Powder Blue','#C3D9E6'],['Buttercream','#F0E6C0'],['Rose','#EBC9CC'],['Aqua','#C3E3DD'],['Lilac Grey','#D8D3DE']],
+  Premium:[['Royal Blue','#2E4BA0'],['Emerald','#1E7A5E'],['Burnt Gold','#C79A3E'],['Terracotta','#BD5B3C'],['Deep Teal','#1E6E6A'],['Oxblood','#6E2A2E'],['Graphite','#2E3338'],['Champagne','#E3CFA6']]
+};
+const THEMES = {
+  bedroom:[['Calm Retreat','#CBD5C0','#AEC2D1','#EFEAE0'],['Warm Cocoon','#E7D8C3','#C9A98A','#F2ECE0'],['Lavender Dusk','#D6CDE6','#9E8FB8','#F0ECF4']],
+  hall:[['Modern Slate','#B8B0A6','#3A3F44','#EDE9E1'],['Teal Statement','#EDE9E1','#2A6F6B','#F4F1EA'],['Terracotta Warmth','#E8DDD0','#C16B4E','#F4EFE6']],
+  kitchen:[['Fresh Mint','#CFE8D8','#8FB98A','#F7F6F2'],['Sunny Bright','#F3ECCB','#E9D47A','#FBFAF4'],['Crisp Sky','#E8F0F6','#9DC2D9','#FBFBF8']],
+  lobby:[['Golden Welcome','#E4C48B','#C98A5E','#F2ECDE'],['Royal Entry','#E7E2D6','#3550A0','#F4F1EA'],['Olive Charm','#D7D6B8','#8A9A5E','#F2F0E4']]
+};
+const BASE = { wall:'#EDE8E0', ceiling:'#F5F2EC', floor:'#9B8366', door:'#6E4B34' };
+
+/* ---------- three.js setup ---------- */
+const stage = document.getElementById('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0e0d0a');
+const camera = new THREE.PerspectiveCamera(64, 1, 0.1, 100);
+camera.position.set(0, 3, 3.1);
+const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.target.set(0, 3, 0);
+controls.minDistance = 1.2; controls.maxDistance = 3.7;
+controls.minPolarAngle = 0.45; controls.maxPolarAngle = 2.25;
+controls.enablePan = false;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8375, 0.75));
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+const d1 = new THREE.DirectionalLight(0xffffff, 0.5); d1.position.set(4, 8, 5); scene.add(d1);
+const p1 = new THREE.PointLight(0xfff2d8, 0.5, 40); p1.position.set(0, 5.4, 0); scene.add(p1);
+const p2 = new THREE.PointLight(0xffffff, 0.3, 40); p2.position.set(0, 3, 3); scene.add(p2);
+
+const W = 10, H = 6, D = 8;           // room size
+let roomGroup = null;                  // holds everything for current room
+let surfaces = {};                     // name -> mesh (paintable)
+let selHelper = null;                  // selection outline
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+/* state: per-room chosen colours { room:{ surfaceName:[hex,name] } } */
+const state = { room:'hall', selected:'Back Wall', pal:'suggested', colors:{bedroom:{},hall:{},kitchen:{},lobby:{}}, before:false };
+
+function mat(hex){ return new THREE.MeshStandardMaterial({ color:new THREE.Color(hex), roughness:0.95, metalness:0.0, side:THREE.DoubleSide }); }
+function plane(w,h){ return new THREE.PlaneGeometry(w,h); }
+
+function addSurface(name, geo, pos, rot, hex){
+  const m = new THREE.Mesh(geo, mat(hex));
+  m.position.set(pos[0],pos[1],pos[2]);
+  if(rot) m.rotation.set(rot[0],rot[1],rot[2]);
+  m.userData = { paintable:true, name };
+  roomGroup.add(m); surfaces[name] = m; return m;
+}
+function prop(geo, hex, pos, rot){
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color:new THREE.Color(hex), roughness:0.8 }));
+  m.position.set(pos[0],pos[1],pos[2]); if(rot) m.rotation.set(rot[0],rot[1],rot[2]);
+  roomGroup.add(m); return m;
+}
+const box = (x,y,z)=>new THREE.BoxGeometry(x,y,z);
+
+function buildRoom(type){
+  if(roomGroup){ scene.remove(roomGroup); roomGroup.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material)o.material.dispose(); }); }
+  roomGroup = new THREE.Group(); surfaces = {}; scene.add(roomGroup);
+  const saved = state.colors[type];
+  const c = n => (saved[n] ? saved[n][0] : null);
+
+  addSurface('Back Wall',  plane(W,H), [0,H/2,-D/2], null, c('Back Wall')||BASE.wall);
+  addSurface('Front Wall', plane(W,H), [0,H/2, D/2], [0,Math.PI,0], c('Front Wall')||BASE.wall);
+  addSurface('Left Wall',  plane(D,H), [-W/2,H/2,0], [0,Math.PI/2,0], c('Left Wall')||BASE.wall);
+  addSurface('Right Wall', plane(D,H), [ W/2,H/2,0], [0,-Math.PI/2,0], c('Right Wall')||BASE.wall);
+  addSurface('Ceiling',    plane(W,D), [0,H,0], [Math.PI/2,0,0], c('Ceiling')||BASE.ceiling);
+  addSurface('Floor',      plane(W,D), [0,0,0], [-Math.PI/2,0,0], c('Floor')||BASE.floor);
+  // door on back wall
+  addSurface('Door', box(1.7,3.3,0.12), [3.1,1.65,-D/2+0.07], null, c('Door')||BASE.door);
+  prop(box(1.9,3.5,0.08), '#2a2622', [3.1,1.75,-D/2+0.02]); // door frame
+
+  // window on left wall (non-paintable)
+  prop(box(0.08,2.1,3.0), '#cfe4f2', [-W/2+0.05,3.2,-1.2]);
+  prop(box(0.14,2.4,3.3), '#2a2622', [-W/2+0.02,3.2,-1.2]);
+
+  buildFurniture(type);
+  applyStoredColors(type);
+}
+
+function buildFurniture(type){
+  if(type==='bedroom'){
+    prop(box(5.2,0.6,6.2), '#6f5744', [0,0.3,-0.4]);          // bed base
+    prop(box(5.2,0.5,6.0), '#e9e3d5', [0,0.85,-0.3]);         // mattress
+    prop(box(5.4,1.6,0.3), '#5a4636', [0,1.1,-3.3]);          // headboard
+    prop(box(1.6,0.3,0.9), '#f3eee2', [-1.3,1.25,-2.7]);      // pillow
+    prop(box(1.6,0.3,0.9), '#f3eee2', [1.3,1.25,-2.7]);
+    prop(box(1.1,1.0,1.1), '#4a3a2c', [ 3.4,0.5, 2.6]);       // nightstand
+    prop(new THREE.CylinderGeometry(0.18,0.22,0.7,16), '#caa64a', [3.4,1.35,2.6]); // lamp
+  } else if(type==='hall'){
+    prop(box(5.0,0.8,2.0), '#55606a', [0,0.4, 2.3]);          // sofa base
+    prop(box(5.0,1.3,0.5), '#55606a', [0,1.05, 3.1]);         // sofa back
+    prop(box(0.5,1.0,2.0), '#4b555e', [-2.5,0.6,2.3]);        // arm
+    prop(box(0.5,1.0,2.0), '#4b555e', [ 2.5,0.6,2.3]);        // arm
+    prop(box(2.4,0.5,1.2), '#3a2c22', [0,0.3,-0.3]);          // coffee table
+    prop(box(4.5,1.6,0.35), '#241d16', [0,2.3,-D/2+0.25]);    // tv on back wall
+    prop(box(3.6,0.6,0.6), '#2e251d', [0,0.3,-D/2+0.4]);      // tv unit
+  } else if(type==='kitchen'){
+    prop(box(7.0,1.5,1.2), '#6b5847', [0,0.75,-D/2+0.8]);     // base cabinets
+    prop(box(7.2,0.15,1.3), '#2c2b2a', [0,1.57,-D/2+0.8]);    // counter top
+    prop(box(7.0,1.0,0.6), '#7a6552', [0,4.1,-D/2+0.35]);     // upper cabinets
+    prop(box(1.2,0.9,1.0), '#cfd2d4', [-2.2,2.1,-D/2+0.9]);   // hood/appliance
+    prop(box(3.0,1.1,1.6), '#5a4a3a', [1.5,0.55, 1.6]);       // island
+    prop(box(3.2,0.14,1.8), '#2c2b2a', [1.5,1.17, 1.6]);      // island top
+  } else if(type==='lobby'){
+    prop(box(3.0,1.0,0.7), '#4a3a2c', [-2.2,0.5,-D/2+0.5]);   // console table
+    prop(box(1.4,2.0,0.1), '#caa64a', [-2.2,3.2,-D/2+0.12]);  // framed art
+    prop(new THREE.CylinderGeometry(0.55,0.4,0.9,18), '#d8d2c6', [3.4,0.45,2.6]); // planter
+    prop(new THREE.SphereGeometry(1.0,18,16), '#5f7f52', [3.4,1.7,2.6]);          // foliage
+    prop(box(2.4,0.5,0.9), '#3a2c22', [0,0.25, 2.2]);         // bench
+  }
+}
+
+function applyStoredColors(type){
+  const saved = state.colors[type];
+  for(const n in saved){ if(surfaces[n]) surfaces[n].material.color.set(saved[n][0]); }
+}
+
+/* ---------- selection ---------- */
+function outline(mesh){
+  if(selHelper){ scene.remove(selHelper); selHelper.geometry.dispose(); selHelper.material.dispose(); selHelper=null; }
+  const eg = new THREE.EdgesGeometry(mesh.geometry);
+  selHelper = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color:0xF2B01E }));
+  selHelper.position.copy(mesh.position); selHelper.rotation.copy(mesh.rotation); selHelper.scale.copy(mesh.scale).multiplyScalar(1.001);
+  scene.add(selHelper);
+}
+function selectSurface(name){
+  if(!surfaces[name]) return;
+  state.selected = name;
+  document.getElementById('selName').textContent = name;
+  outline(surfaces[name]);
+  [...document.querySelectorAll('#surfaceChips .chip')].forEach(c=>c.classList.toggle('active', c.dataset.s===name));
+}
+
+renderer.domElement.addEventListener('pointerdown', e=>{
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX-r.left)/r.width)*2-1;
+  pointer.y = -((e.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(Object.values(surfaces), false);
+  if(hits.length){ selectSurface(hits[0].object.userData.name); }
+});
+
+/* ---------- apply colour ---------- */
+function applyColor(hex, name){
+  if(state.before){ toast('Switch off Before/After first'); return; }
+  const s = surfaces[state.selected]; if(!s) return;
+  s.material.color.set(hex);
+  state.colors[state.room][state.selected] = [hex, name||hex];
+  [...document.querySelectorAll('#swatches .sw')].forEach(el=>el.classList.toggle('active', el.dataset.h===hex && el.dataset.for===state.selected));
+}
+
+/* ---------- UI builders ---------- */
+const chipNames = ['Back Wall','Front Wall','Left Wall','Right Wall','Ceiling','Floor','Door'];
+function buildChips(){
+  const box = document.getElementById('surfaceChips'); box.innerHTML='';
+  chipNames.forEach(n=>{
+    const b = document.createElement('div'); b.className='chip'+(n===state.selected?' active':''); b.dataset.s=n; b.textContent=n;
+    b.onclick=()=>selectSurface(n); box.appendChild(b);
+  });
+}
+function paletteList(){ return state.pal==='suggested' ? ROOM_SUGGEST[state.room] : COLLECTIONS[state.pal]; }
+function buildSwatches(){
+  const box = document.getElementById('swatches'); box.innerHTML='';
+  paletteList().forEach(([n,h])=>{
+    const sw = document.createElement('div'); sw.className='sw'; sw.style.background=h; sw.dataset.h=h; sw.dataset.for=state.selected;
+    sw.title=n+' '+h;
+    const lbl=document.createElement('span'); lbl.textContent=n; sw.appendChild(lbl);
+    sw.onclick=()=>applyColor(h,n); box.appendChild(sw);
+  });
+}
+function buildThemes(){
+  const box = document.getElementById('themes'); box.innerHTML='';
+  THEMES[state.room].forEach(([name,walls,feature,ceiling])=>{
+    const row=document.createElement('div'); row.className='theme';
+    row.innerHTML='<div class="dots"><i style="background:'+walls+'"></i><i style="background:'+feature+'"></i><i style="background:'+ceiling+'"></i></div><span class="tn">'+name+'</span>';
+    const b=document.createElement('button'); b.textContent='Apply';
+    b.onclick=()=>applyTheme(walls,feature,ceiling,name); row.appendChild(b); box.appendChild(row);
+  });
+}
+function applyTheme(walls,feature,ceiling,name){
+  if(state.before) toggleBefore();
+  const map = { 'Front Wall':walls,'Left Wall':walls,'Right Wall':walls,'Back Wall':feature,'Ceiling':ceiling };
+  for(const n in map){ if(surfaces[n]){ surfaces[n].material.color.set(map[n]); state.colors[state.room][n]=[map[n], name]; } }
+  toast('Applied “'+name+'”');
+}
+
+/* ---------- actions ---------- */
+function toggleBefore(){
+  state.before=!state.before;
+  document.getElementById('beforeBtn').classList.toggle('on', state.before);
+  if(state.before){
+    for(const n in surfaces){ const b = n==='Floor'?BASE.floor : n==='Door'?BASE.door : n==='Ceiling'?BASE.ceiling : BASE.wall; surfaces[n].material.color.set(b); }
+    toast('Before — original walls');
+  } else { applyStoredColors(state.room); toast('After — your colours'); }
+}
+function resetRoom(){
+  state.colors[state.room]={};
+  for(const n in surfaces){ const b = n==='Floor'?BASE.floor : n==='Door'?BASE.door : n==='Ceiling'?BASE.ceiling : BASE.wall; surfaces[n].material.color.set(b); }
+  state.before=false; document.getElementById('beforeBtn').classList.remove('on');
+  buildSwatches(); toast('Room reset');
+}
+function download(){
+  renderer.render(scene,camera);
+  const url = renderer.domElement.toDataURL('image/png');
+  const a=document.createElement('a'); a.href=url; a.download='sai-painting-'+state.room+'.png'; a.click();
+  toast('Image downloaded');
+}
+async function share(){
+  const text='My home colour design by SAI Painting Erode — Quality Painting, Better Tomorrow.';
+  if(navigator.share){ try{ await navigator.share({title:'SAI Painting Erode', text, url:location.href}); return; }catch(e){} }
+  try{ await navigator.clipboard.writeText(location.href); toast('Link copied'); }catch(e){ toast('Copy the page URL to share'); }
+}
+function estimate(){
+  let msg='Hi SAI Painting Erode, here is the colour plan I designed:%0A';
+  let any=false;
+  for(const room of ['bedroom','hall','kitchen','lobby']){
+    const c=state.colors[room]; const keys=Object.keys(c); if(!keys.length) continue; any=true;
+    msg+='%0A*'+room.toUpperCase()+'*%0A';
+    keys.forEach(k=>{ msg+='• '+k+': '+c[k][1]+'%0A'; });
+  }
+  if(!any) msg+='%0A(Still choosing colours — please share suggestions.)';
+  msg+='%0APlease send me a painting estimate.';
+  window.open('https://wa.me/'+WA+'?text='+msg,'_blank','noopener');
+}
+
+/* ---------- favourites (localStorage) ---------- */
+const FKEY='sai_viz_favs';
+function getFavs(){ try{ return JSON.parse(localStorage.getItem(FKEY))||[]; }catch(e){ return []; } }
+function setFavs(v){ try{ localStorage.setItem(FKEY, JSON.stringify(v)); }catch(e){} }
+function saveFav(){
+  const name=(document.getElementById('saveName').value||'').trim()||(state.room+' look');
+  const favs=getFavs(); favs.unshift({ name, room:state.room, colors:JSON.parse(JSON.stringify(state.colors[state.room])) });
+  setFavs(favs.slice(0,12)); document.getElementById('saveName').value=''; renderFavs(); toast('Saved “'+name+'”');
+}
+function renderFavs(){
+  const box=document.getElementById('savedList'); const favs=getFavs(); box.innerHTML='';
+  favs.forEach((f,i)=>{
+    const row=document.createElement('div'); row.className='saved';
+    row.innerHTML='<span>'+f.name+' · '+f.room+'</span>';
+    const load=document.createElement('button'); load.textContent='Load';
+    load.onclick=()=>{ selectRoom(f.room); state.colors[f.room]=JSON.parse(JSON.stringify(f.colors)); applyStoredColors(f.room); buildSwatches(); toast('Loaded “'+f.name+'”'); };
+    const del=document.createElement('button'); del.textContent='✕';
+    del.onclick=()=>{ const a=getFavs(); a.splice(i,1); setFavs(a); renderFavs(); };
+    row.appendChild(load); row.appendChild(del); box.appendChild(row);
+  });
+}
+
+/* ---------- room / palette switching ---------- */
+function selectRoom(room){
+  state.room=room; state.before=false;
+  document.getElementById('beforeBtn').classList.remove('on');
+  [...document.querySelectorAll('#roomTabs .tab')].forEach(t=>t.classList.toggle('active', t.dataset.room===room));
+  buildRoom(room);
+  state.selected='Back Wall';
+  buildChips(); selectSurface('Back Wall');
+  if(state.pal==='suggested') buildSwatches();
+  buildThemes();
+}
+function selectPal(pal){
+  state.pal=pal;
+  [...document.querySelectorAll('#palTabs .tab, #palTabs2 .tab')].forEach(t=>t.classList.toggle('active', t.dataset.pal===pal));
+  buildSwatches();
+}
+
+/* ---------- wire up ---------- */
+document.querySelectorAll('#roomTabs .tab').forEach(t=>t.onclick=()=>selectRoom(t.dataset.room));
+document.querySelectorAll('#palTabs .tab, #palTabs2 .tab').forEach(t=>t.onclick=()=>selectPal(t.dataset.pal));
+document.getElementById('beforeBtn').onclick=toggleBefore;
+document.getElementById('resetBtn').onclick=resetRoom;
+document.getElementById('dlBtn').onclick=download;
+document.getElementById('shareBtn').onclick=share;
+document.getElementById('estimateBtn').onclick=estimate;
+document.getElementById('saveBtn').onclick=saveFav;
+
+let toastTimer;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1900); }
+
+/* ---------- resize + loop ---------- */
+function resize(){
+  const w=stage.clientWidth, h=stage.clientHeight;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+function animate(){ requestAnimationFrame(animate); controls.update(); renderer.render(scene,camera); }
+
+/* ---------- init ---------- */
+buildRoom('hall'); buildChips(); selectSurface('Back Wall'); buildSwatches(); buildThemes(); renderFavs();
+resize(); animate();
+document.getElementById('loading').style.display='none';
+</script>
+</body>
+</html>
