@@ -52,10 +52,8 @@
     background-image:url('images/hero.jpg');
     filter:contrast(1.04) brightness(.82) saturate(1.05)}
   .hero .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,19,15,.82),rgba(21,19,15,.55) 45%,rgba(21,19,15,.92))}
-  .hero .inner{position:relative;max-width:var(--wrap);width:100%;margin:0 auto;padding:120px var(--pad) 60px;display:flex;align-items:center;justify-content:space-between;gap:48px}
-  .hero-text{flex:1 1 560px;min-width:0}
-  .hero-logo{flex:0 0 auto;width:min(34vw,420px);height:auto;filter:drop-shadow(0 10px 34px rgba(0,0,0,.6))}
-  @media(max-width:860px){.hero .inner{display:block}.hero-logo{display:none}}
+  .hero .inner{position:relative;max-width:var(--wrap);width:100%;margin:0 auto;padding:120px var(--pad) 60px}
+  .hero-logo{display:block;width:min(78vw,360px);height:auto;margin:0 0 26px;filter:drop-shadow(0 8px 28px rgba(0,0,0,.55))}
   .hero h1{font-size:clamp(46px,7.4vw,104px);line-height:1.02;max-width:15ch}
   .hero h1 em{font-style:italic;color:var(--brass)}
   .hero p{font-size:16px;line-height:1.8;color:var(--soft);max-width:46ch;margin:28px 0 38px}
@@ -204,6 +202,7 @@
   <div class="scrim"></div>
   <div class="inner">
     <div class="hero-text">
+    <img class="hero-logo" src="images/logo.png" alt="SAI Painting Erode" onerror="this.remove()">
     <p class="eyebrow">Quality Painting · Better Tomorrow · Erode</p>
     <h1>A wall is the biggest <em>canvas</em> in your home</h1>
     <p>Premium interior, exterior and designer finishes — surface prep, primer and two finish coats, done with the care of a craftsman and finished to make you smile every time you walk past.</p>
@@ -217,7 +216,6 @@
       <div><b>4.9★</b><span>happy clients</span></div>
     </div>
     </div>
-    <img class="hero-logo" src="images/logo.png" alt="SAI Painting Erode" onerror="this.remove()">
   </div>
 </section>
 
